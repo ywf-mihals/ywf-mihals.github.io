@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>愛媛県 警報・注意報マップ</title>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 10px;
+      background: #f3f5f7;
+      font-family: sans-serif;
+      color: #333;
+    }
+
+    /* マップ全体 */
+    .map-wrapper {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 5px;
+      overflow-x: auto;
+      box-sizing: border-box;
+    }
+
+    /* 地図内タイトル */
+    .map-title {
+      grid-row: 1 / 3;
+      grid-column: 1 / 4;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      font-size: 20px;
+      font-weight: bold;
+      color: #333;
+      padding-left: 5px;
+    }
+
+    /* 気象庁の最終更新時刻 */
+    .report-time {
+      font-size: 18px;
+      font-weight: normal;
+      color: #000000;
+      margin-top: 4px;
+    }
+
+
+    /* 7列×11行の配置 */
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(72px, 1fr));
+      grid-template-rows: 54px 54px 20px 54px 54px 54px 20px 54px 54px 54px 54px;
+      gap: 7px;
+      min-width: 560px;
+    }
+
+    /* 市町セル */
+    .city {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #888;
+      color: white;
+      border-radius: 5px;
+      font-size: 15px;
+      font-weight: bold;
+      text-align: center;
+      padding: 4px;
+      box-sizing: border-box;
+      cursor: pointer;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+
+    /* 市町の発表状態 */
+    .city.advisory {
+      background: #f4c542;
+      color: #333;
+    }
+
+    .city.warning {
+      background: #d83b3b;
+      color: white;
+    }
+
+    .city.special {
+      background: #8151a8;
+      color: white;
+    }
+
+    .city.disaster {
+      background: #000000;
+      color: white;
+    }
+
+    /* マウスを乗せた市町 */
+    .city.is-hovered {
+      box-shadow: 0 0 0 3px #333;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 警報・注意報一覧 */
+    .warning-area {
+      margin: 28px auto 0;
+      max-width: 850px;
+      box-sizing: border-box;
+    }
+
+    /* 現在の表示対象 */
+    .selected-city {
+      font-size: 22px;
+      font-weight: bold;
+      color: #333;
+      margin: 0 0 16px;
+      min-height: 28px;
+    }
+
+
+    /* 現象一覧 */
+    .warning-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .warning-item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 66px;
+      padding: 7px 10px;
+      border-radius: 4px;
+      box-sizing: border-box;
+      background: #d5d5d5;
+      color: #666;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    /* 注意報 */
+    .warning-item.advisory {
+      background: #f4c542;
+      color: #333;
+    }
+
+    /* 警報 */
+    .warning-item.warning {
+      background: #d83b3b;
+      color: white;
+    }
+
+    /* 危険警報・特別警報 */
+    .warning-item.special {
+      background: #8151a8;
+      color: white;
+    }
+
+    .warning-item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 66px;
+      padding: 7px 10px;
+      border-radius: 4px;
+      box-sizing: border-box;
+      background: #d5d5d5;
+      color: #666;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: box-shadow 0.15s;
+    }
+
+    /* クリックで選択されている現象 */
+    .warning-item.is-selected {
+      outline: 3px solid #333;
+      outline-offset: 2px;
+    }
+
+    /* ロック中の市町 */
+    .city.is-selected {
+      outline: 2px solid black;
+      outline-offset: 1px;
+    }
+  </style>
+</head>
+
+<body>
+
+
+  <div class="map-wrapper">
+    <div class="map-grid">
+      <div class="map-title">
+        <div>
+          <div>警報・注意報マップ</div>
+          <div id="warningReportTime" class="report-time">
+            最終更新：取得中...
+          </div>
+        </div>
+      </div>
+
+
+      <div class="city" data-city="上島町" style="grid-row:1; grid-column:4;">上島町</div>
+
+      <div class="city" data-city="今治市" style="grid-row:2; grid-column:4;">今治市</div>
+      <div class="city" data-city="西条市" style="grid-row:2; grid-column:5;">西条市</div>
+      <div class="city" data-city="新居浜市" style="grid-row:2; grid-column:6;">新居浜市</div>
+      <div class="city" data-city="四国中央市" style="grid-row:2; grid-column:7;">四国中央市</div>
+
+      <div class="city" data-city="松山市" style="grid-row:4; grid-column:3;">松山市</div>
+      <div class="city" data-city="東温市" style="grid-row:4; grid-column:4;">東温市</div>
+
+      <div class="city" data-city="松前町" style="grid-row:5; grid-column:3;">松前町</div>
+      <div class="city" data-city="砥部町" style="grid-row:5; grid-column:4;">砥部町</div>
+      <div class="city" data-city="久万高原町" style="grid-row:5; grid-column:5;">久万高原町</div>
+
+      <div class="city" data-city="伊予市" style="grid-row:6; grid-column:3;">伊予市</div>
+
+      <div class="city" data-city="伊方町" style="grid-row:8; grid-column:1;">伊方町</div>
+      <div class="city" data-city="八幡浜市" style="grid-row:8; grid-column:2;">八幡浜市</div>
+      <div class="city" data-city="大洲市" style="grid-row:8; grid-column:3;">大洲市</div>
+      <div class="city" data-city="内子町" style="grid-row:8; grid-column:4;">内子町</div>
+
+      <div class="city" data-city="西予市" style="grid-row:9; grid-column:2;">西予市</div>
+      <div class="city" data-city="鬼北町" style="grid-row:9; grid-column:3;">鬼北町</div>
+
+      <div class="city" data-city="宇和島市" style="grid-row:10; grid-column:2;">宇和島市</div>
+      <div class="city" data-city="松野町" style="grid-row:10; grid-column:3;">松野町</div>
+
+      <div class="city" data-city="愛南町" style="grid-row:11; grid-column:2;">愛南町</div>
+
+    </div>
+  </div>
+
+  <!-- 警報・注意報一覧 -->
+  <div class="warning-area">
+
+    <p class="selected-city" id="selectedCity">
+      愛媛県内の発表状況
+    </p>
+
+    <div class="warning-list">
+
+      <span class="warning-item" data-phenomenon="大雨">大雨</span>
+      <span class="warning-item" data-phenomenon="土砂">土砂</span>
+      <span class="warning-item" data-phenomenon="暴風">暴風</span>
+      <span class="warning-item" data-phenomenon="強風">強風</span>
+      <span class="warning-item" data-phenomenon="高潮">高潮</span>
+      <span class="warning-item" data-phenomenon="波浪">波浪</span>
+      <span class="warning-item" data-phenomenon="暴風雪">暴風雪</span>
+      <span class="warning-item" data-phenomenon="風雪">風雪</span>
+      <span class="warning-item" data-phenomenon="大雪">大雪</span>
+      <span class="warning-item" data-phenomenon="雷">雷</span>
+      <span class="warning-item" data-phenomenon="融雪">融雪</span>
+      <span class="warning-item" data-phenomenon="濃霧">濃霧</span>
+      <span class="warning-item" data-phenomenon="乾燥">乾燥</span>
+      <span class="warning-item" data-phenomenon="なだれ">なだれ</span>
+      <span class="warning-item" data-phenomenon="低温">低温</span>
+      <span class="warning-item" data-phenomenon="霜">霜</span>
+      <span class="warning-item" data-phenomenon="着氷">着氷</span>
+      <span class="warning-item" data-phenomenon="着雪">着雪</span>
+
+    </div>
+  </div>
+
+  <script>
+
+    /*
+     * 動作確認用の仮データ
+     *
+     * 市町名 : 現象名と発表区分
+     *
+     */
+    let CITY_WARNINGS = {};
+
+    // ==============================
+    // GAS接続設定
+    // ==============================
+
+    // GASのウェブアプリURLに置き換える
+    const GAS_WEB_APP_URL =
+      "https://script.google.com/macros/s/AKfycbyJKGHI-h_GzUAPb-T-6JSGFtiMUfjboTtWGW6ZqeTa0C5XFX7swJsXhBCBgRuXBcel/exec";
+
+
+    // 更新中かどうかを管理
+    let warningDataLoading = false;
+    let warningDataScript = null;
+
+
+    // GASから警報・注意報データを取得
+    function loadWarningData() {
+
+      // 前回の取得が終わっていなければ重複取得しない
+      if (warningDataLoading) return;
+
+      warningDataLoading = true;
+
+      const script = document.createElement("script");
+      warningDataScript = script;
+
+      script.src =
+        GAS_WEB_APP_URL +
+        "?type=warning" +
+        "&callback=receiveWarningData" +
+        "&_=" + Date.now();
+
+      script.onerror = function () {
+
+        console.error("GASからのデータ取得に失敗しました");
+
+        warningDataLoading = false;
+
+        script.remove();
+        warningDataScript = null;
+
+      };
+
+      document.body.appendChild(script);
+
+    }
+
+
+    // 通信終了処理
+    function finishWarningRequest() {
+
+      warningDataLoading = false;
+
+      if (warningDataScript) {
+        warningDataScript.remove();
+        warningDataScript = null;
+      }
+
+    }
+
+
+    // ==============================
+    // GASからのデータ受信
+    // ==============================
+
+    function receiveWarningData(data) {
+
+      // 通信終了
+      finishWarningRequest();
+
+      // データの確認
+      if (!data || !data.success || !data.warnings) {
+        console.error("受信データの形式が正しくありません", data);
+        return;
+      }
+
+      // 市町別データを更新
+      CITY_WARNINGS = data.warnings;
+
+      console.log("警報・注意報データを取得しました");
+      console.log("報告時刻:", data.reportTime);
+      console.log("取得データ:", CITY_WARNINGS);
+
+      console.log("松山市のデータ:", CITY_WARNINGS["松山市"]);
+      console.log("今治市のデータ:", CITY_WARNINGS["今治市"]);
+      console.log("全市町数:", Object.keys(CITY_WARNINGS).length);
+
+
+
+      // 気象庁の最終更新時刻を表示
+      const reportTimeElement = document.getElementById("warningReportTime");
+
+      if (reportTimeElement && data.reportTime) {
+        const reportDate = new Date(data.reportTime);
+
+        if (!isNaN(reportDate.getTime())) {
+          const formattedTime = new Intl.DateTimeFormat("ja-JP", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+          }).format(reportDate);
+
+          reportTimeElement.textContent = "最終更新：" + formattedTime;
+        } else {
+          reportTimeElement.textContent = "最終更新：" + data.reportTime;
+        }
+      }
+
+      // 選択状態を初期化
+      selectedPhenomenon = null;
+      isAllWarningsLocked = false;
+
+      // 注意報の選択枠を解除
+      warningElements.forEach(item => {
+        item.classList.remove("is-selected");
+      });
+
+      // 市町の選択枠・マウスオーバー強調を解除
+      cityElements.forEach(city => {
+        city.classList.remove("is-selected");
+        city.classList.remove("is-hovered");
+      });
+
+      // 地図と警報・注意報一覧を更新
+      updateMap();
+      showAllWarnings();
+
+    }
+
+
+    // 色の強さを数値化
+    const STATUS_LEVEL = {
+      "advisory": 1,
+      "warning": 2,
+      "special": 3,
+      "disaster": 4
+    };
+
+    // 市町セルと一覧を取得
+    const cityElements = document.querySelectorAll(".city");
+    const warningElements = document.querySelectorAll(".warning-item");
+    const selectedCity = document.getElementById("selectedCity");
+    // 現在選択されている現象
+    let selectedPhenomenon = null;
+    // 県内全体の表示をロックしているか
+    let isAllWarningsLocked = false;
+
+
+    // 市町ごとの最も強い状態を取得
+    function getStrongestStatus(warnings) {
+
+      let strongest = "";
+
+      for (const status of Object.values(warnings)) {
+        if (
+          STATUS_LEVEL[status] &&
+          STATUS_LEVEL[status] > (STATUS_LEVEL[strongest] || 0)
+        ) {
+          strongest = status;
+        }
+      }
+
+      return strongest;
+    }
+
+    // マップに常時発表状況を反映
+    function updateMap() {
+
+      cityElements.forEach(city => {
+
+        const cityName = city.dataset.city;
+        const warnings = CITY_WARNINGS[cityName] || {};
+        const strongest = getStrongestStatus(warnings);
+
+        city.classList.remove("advisory", "warning", "special", "disaster");
+
+        if (strongest) {
+          city.classList.add(strongest);
+        }
+
+      });
+
+    }
+
+    // 一覧に指定した市町の発表状況を表示
+    function showCityWarnings(cityName) {
+
+      const warnings = CITY_WARNINGS[cityName] || {};
+
+      warningElements.forEach(item => {
+
+        const phenomenon = item.dataset.phenomenon;
+        const status = warnings[phenomenon];
+
+        item.classList.remove("advisory", "warning", "special", "disaster");
+
+        if (status) {
+          item.classList.add(status);
+        }
+
+      });
+
+      selectedCity.textContent = cityName + " の警報・注意報";
+    }
+
+    // 愛媛県内全体の発表状況を表示
+    function showAllWarnings() {
+
+      const allWarnings = {};
+
+      // 全市町の発表状況を集約
+      cityElements.forEach(city => {
+
+        const cityName = city.dataset.city;
+        const warnings = CITY_WARNINGS[cityName] || {};
+
+        for (const [phenomenon, status] of Object.entries(warnings)) {
+
+          const currentStatus = allWarnings[phenomenon];
+
+          if (
+            !currentStatus ||
+            STATUS_LEVEL[status] > STATUS_LEVEL[currentStatus]
+          ) {
+            allWarnings[phenomenon] = status;
+          }
+
+        }
+
+      });
+
+      // 一覧に反映
+      warningElements.forEach(item => {
+
+        const phenomenon = item.dataset.phenomenon;
+        const status = allWarnings[phenomenon];
+
+        item.classList.remove("advisory", "warning", "special", "disaster");
+
+        if (status) {
+          item.classList.add(status);
+        }
+
+      });
+
+      selectedCity.textContent = "愛媛県内の発表状況";
+    }
+
+    // ==============================
+    // すべての選択を解除して初期状態に戻す
+    // ==============================
+
+    function resetToInitialState() {
+
+      // ロック解除
+      isAllWarningsLocked = false;
+
+      // 現象の選択解除
+      selectedPhenomenon = null;
+
+      // 現象一覧の選択枠を解除
+      warningElements.forEach(item => {
+        item.classList.remove("is-selected");
+      });
+
+      // 市町のマウスオーバー強調を解除
+      cityElements.forEach(city => {
+        city.classList.remove("is-hovered");
+        city.classList.remove("is-selected");
+      });
+
+      // 地図を通常の発表状況に戻す
+      updateMap();
+
+      // 一覧を県内全体の表示に戻す
+      showAllWarnings();
+    }
+
+    // ==============================
+    // 県内全体の表示ロック操作
+    // ==============================
+
+    // 「愛媛県内の発表状況」をクリックしたとき
+    selectedCity.addEventListener("click", (event) => {
+
+      // 県内全体の表示中だけロックする
+      if (selectedCity.textContent.trim() !== "愛媛県内の発表状況") {
+        return;
+      }
+
+      // クリックが外側に伝わらないようにする
+      event.stopPropagation();
+
+      // ロックする
+      isAllWarningsLocked = true;
+
+    });
+
+    // 別の場所をクリックしたときの処理
+    document.addEventListener("click", (event) => {
+
+      // 下の警報・注意報項目をクリックした場合は何もしない
+      if (event.target.closest(".warning-item")) {
+        return;
+      }
+
+      // 注意報を選択中、または市町・県内全体をロック中なら初期状態に戻す
+      if (selectedPhenomenon !== null || isAllWarningsLocked) {
+        resetToInitialState();
+      }
+
+    });
+
+    // 指定した現象が発表されている市町だけを地図に表示
+    function showPhenomenonMap(phenomenon) {
+
+      // いったん全市町を通常状態に戻す
+      cityElements.forEach(city => {
+        city.classList.remove(
+          "advisory",
+          "warning",
+          "special",
+          "disaster",
+          "is-hovered"
+        );
+      });
+
+      // 該当する現象が発表されている市町だけ色を付ける
+      cityElements.forEach(city => {
+
+        const cityName = city.dataset.city;
+        const warnings = CITY_WARNINGS[cityName] || {};
+        const status = warnings[phenomenon];
+
+        if (status) {
+          city.classList.add(status);
+        }
+
+      });
+
+      selectedCity.textContent = phenomenon + "の発表市町";
+
+    }
+
+    // ==============================
+    // 地図の市町にマウスを乗せたとき
+    // ==============================
+
+    cityElements.forEach(city => {
+
+      city.addEventListener("mouseenter", () => {
+
+        // ロック中は表示を変更しない
+        if (isAllWarningsLocked) return;
+
+        // 地図の強調をリセット
+        cityElements.forEach(element => {
+          element.classList.remove("is-hovered");
+        });
+
+        // 対象の市町を強調
+        city.classList.add("is-hovered");
+
+        // 下の一覧を市町別に切り替える
+        showCityWarnings(city.dataset.city);
+
+      });
+
+      city.addEventListener("mouseleave", () => {
+
+        city.classList.remove("is-hovered");
+
+        if (!isAllWarningsLocked) {
+
+          // 下の注意報で現象を選択している場合
+          if (selectedPhenomenon !== null) {
+            showPhenomenonMap(selectedPhenomenon);
+          } else {
+            // 何も選択していない場合
+            showAllWarnings();
+          }
+
+        }
+
+      });
+
+    });
+
+    // 市町名をクリックしたら、その市町の表示をロック・解除
+    cityElements.forEach(city => {
+
+      city.addEventListener("click", (event) => {
+
+        event.stopPropagation();
+
+        const cityName = city.dataset.city;
+
+        // すでに同じ市町がロックされている場合
+        if (
+          isAllWarningsLocked &&
+          city.classList.contains("is-selected")
+        ) {
+          resetToInitialState();
+          return;
+        }
+
+        // 現象選択を解除
+        selectedPhenomenon = null;
+
+        warningElements.forEach(item => {
+          item.classList.remove("is-selected");
+        });
+
+        // すべての市町の選択枠を解除
+        cityElements.forEach(item => {
+          item.classList.remove("is-selected");
+        });
+
+        // クリックした市町だけ枠線を付ける
+        city.classList.add("is-selected");
+
+        // ロックする
+        isAllWarningsLocked = true;
+
+        // 市町の情報を表示
+        showCityWarnings(cityName);
+
+      });
+
+    });
+
+
+    // ==============================
+    // 警報・注意報項目のクリック操作
+    // ==============================
+
+    warningElements.forEach(item => {
+
+      item.addEventListener("click", () => {
+
+        // 市町の選択枠をすべて解除
+        cityElements.forEach(city => {
+          city.classList.remove("is-selected");
+        });
+
+        // 市町のロックを解除
+        isAllWarningsLocked = false;
+
+        const phenomenon = item.dataset.phenomenon;
+
+        // 同じ項目をクリックした場合は選択解除
+        if (selectedPhenomenon === phenomenon) {
+
+          selectedPhenomenon = null;
+
+          // 通常の地図表示に戻す
+          updateMap();
+
+          // 県内全体の発表状況に戻す
+          showAllWarnings();
+
+        } else {
+
+          // 新しい現象を選択
+          selectedPhenomenon = phenomenon;
+
+          // 選択した現象だけ地図に表示
+          showPhenomenonMap(phenomenon);
+
+        }
+
+        // 選択中の項目の見た目を更新
+        warningElements.forEach(element => {
+
+          element.classList.toggle(
+            "is-selected",
+            element.dataset.phenomenon === selectedPhenomenon
+          );
+
+        });
+
+      });
+
+    });
+
+
+
+
+    // 初期表示・自動更新
+    // ==============================
+
+    // ページを開いたらすぐ取得
+    loadWarningData();
+
+    // 5分ごとに自動更新
+    setInterval(function () {
+      loadWarningData();
+    }, 60 * 1000);
+
+  </script>
+
+</body>
+
+</html>

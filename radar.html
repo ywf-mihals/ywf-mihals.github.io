@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JMA 雨雲レーダー（降水ナウキャスト）サンプル</title>
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <style>
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+
+    #map {
+      height: calc(100% - 88px);
+    }
+
+    .toolbar {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: auto 1fr auto auto auto;
+      align-items: center;
+      padding: 8px 12px;
+      background: #f7f7f7;
+      border-bottom: 1px solid #ddd;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+    }
+
+    .toolbar .time {
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      font-weight: bold;
+      color: #ffffff;
+      background: #34495e;
+      padding: 7px 12px;
+      border-radius: 7px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .toolbar button {
+      padding: 6px 10px;
+      border: 1px solid #ccc;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .toolbar button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .toolbar select,
+    .toolbar input[type="range"] {
+      width: 100%;
+    }
+
+    .legend {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      font-size: 12px;
+    }
+
+    .leaflet-tile {
+      image-rendering: pixelated;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="toolbar">
+    <div class="time" id="timestamp">--</div>
+
+    <div style="display:flex; gap:8px; align-items:center;">
+      <label>
+        種別：
+        <select id="mode">
+          <option value="N1">実況（直近の観測）</option>
+          <option value="N2">予報（1時間先まで）</option>
+        </select>
+      </label>
+
+      <label style="flex:1;">
+        時刻：
+        <input id="frame" type="range" min="0" max="0" step="1" value="0">
+      </label>
+    </div>
+
+    <button id="prev">◀︎</button>
+    <button id="play">▶︎ 再生</button>
+    <button id="next">▶︎</button>
+  </div>
+  <div id="map"></div>
+
+  <div class="legend" id="legend">
+    降水強度（mm/h）<br>
+    ※公式凡例は気象庁サイトをご確認ください
+  </div>
+
+  <script>
+    // --- 地図初期化（ベースマップは地理院タイル標準地図） ---
+    const map = L.map('map', {
+      zoomControl: true,
+      minZoom: 5,
+      maxZoom: 12,
+    }).setView([33.281, 132.767], 8);
+
+    // ======================
+    // 境界線表示用レイヤー
+    // ======================
+    map.createPane("boundaryPane");
+
+    map.getPane("boundaryPane").style.zIndex = 650;
+    map.getPane("boundaryPane").style.mixBlendMode = "multiply";
+
+    // 国土地理院 白地図
+    const boundaryLayer = L.tileLayer(
+      "https://cyberjapandata.gsi.go.jp/xyz/blank/{z}/{x}/{y}.png",
+      {
+        pane: "boundaryPane",
+        minZoom: 5,
+        maxZoom: 14,
+        attribution: "地図：国土地理院"
+      }
+    ).addTo(map);
+
+    // ▼ 背景用の pane を新しく作る
+    map.createPane('baseGray');
+    map.getPane('baseGray').style.zIndex = 100;
+    map.getPane('baseGray').style.filter = "grayscale(100%) brightness(95%) contrast(80%)";
+
+    const gsiPale = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+      attribution: '地理院タイル / © <a href="https://www.jma.go.jp/">気象庁</a>',
+      pane: 'baseGray',
+      maxZoom: 18,
+    }).addTo(map);
+
+
+    // --- JMA ナウキャスト（降水）タイル設定 ---
+    // 公式構造例：/bosai/jmatile/data/nowc/{basetime}/none/{validtime}/surf/hrpns/{z}/{x}/{y}.png
+    const NOWC_BASE = 'https://www.jma.go.jp/bosai/jmatile/data/nowc';
+    const TIME_LIST = {
+      N1: `${NOWC_BASE}/targetTimes_N1.json`, // 実況（過去〜直近）
+      N2: `${NOWC_BASE}/targetTimes_N2.json`, // 予報（これから〜1時間先）
+    };
+
+
+    // UI 要素
+    const modeSel = document.getElementById('mode');
+    const frameSlider = document.getElementById('frame');
+    const tsLabel = document.getElementById('timestamp');
+    const btnPrev = document.getElementById('prev');
+    const btnNext = document.getElementById('next');
+    const btnPlay = document.getElementById('play');
+
+    let frames = []; // {basetime, validtime}
+    let currentIndex = 0;
+    let playTimer = null;
+    let rainLayer = null;
+
+    async function fetchTimes(kind) {
+      const url = TIME_LIST[kind];
+      const res = await fetch(url, {cache: 'no-cache'});
+      if (!res.ok) throw new Error('時刻リスト取得に失敗: ' + res.status);
+      const data = await res.json();
+      // data は降順のことがあるため、古い→新しいの昇順に揃える
+      data.sort((a, b) => (a.validtime > b.validtime ? 1 : -1));
+      return data.map(({basetime, validtime}) => ({basetime, validtime}));
+    }
+
+    function formatJST(yyyymmddhhmmss) {
+      const y = yyyymmddhhmmss.slice(0, 4);
+      const m = yyyymmddhhmmss.slice(4, 6);
+      const d = yyyymmddhhmmss.slice(6, 8);
+      const H = yyyymmddhhmmss.slice(8, 10);
+      const M = yyyymmddhhmmss.slice(10, 12);
+      const S = yyyymmddhhmmss.slice(12, 14);
+
+      // UTC形式の文字列を Date に渡す
+      const dt = new Date(`${y}-${m}-${d}T${H}:${M}:${S}Z`);
+
+      // JSTに変換して表示
+      return dt.toLocaleString("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).replace(/\//g, "/") + " JST";
+    }
+
+    function buildNowcUrl(frame) {
+      const {basetime, validtime} = frame;
+      return `${NOWC_BASE}/${basetime}/none/${validtime}/surf/hrpns/{z}/{x}/{y}.png`;
+    }
+
+
+    function updateLayer() {
+      const frame = frames[currentIndex];
+      if (!frame) return;
+
+      const url = buildNowcUrl(frame);
+
+      // 既存のレイヤーを消して作り直す
+      if (rainLayer) {
+        map.removeLayer(rainLayer);
+      }
+      let currentZoom = map.getZoom();
+      let nativeMin = 8;  // デフォルト
+
+      // ズームごとの分岐
+      if (currentZoom === 9) {
+        nativeMin = 10;
+      } else if (currentZoom === 7) {
+        nativeMin = 8;
+      } else if (currentZoom === 5) {
+        nativeMin = 6;
+      }
+
+      rainLayer = L.tileLayer(url, {
+        opacity: 0.85,
+        minZoom: 4,        // ユーザーが触れる下限
+        maxZoom: 18,       // ユーザーが触れる上限
+        minNativeZoom: nativeMin, // ← 分岐した値を適用
+        maxNativeZoom: 10, // 気象庁が配信している最大ズーム
+        pane: 'overlayPane',
+      }).addTo(map);
+
+      tsLabel.textContent = `${formatJST(frame.validtime)}`;
+      frameSlider.value = String(currentIndex);
+      btnPrev.disabled = currentIndex <= 0;
+      btnNext.disabled = currentIndex >= frames.length - 1;
+    }
+
+    async function load(kind) {
+      stop();
+      frames = await fetchTimes(kind);
+      // 予報(N2)の場合は最初を過去に合わせるより「最新の予報」を見せたいので最後にする
+      currentIndex = kind === 'N2' ? frames.length - 1 : frames.length - 1; // どちらも最新を初期表示
+      frameSlider.min = 0; frameSlider.max = frames.length - 1; frameSlider.value = currentIndex;
+      updateLayer();
+    }
+
+
+    function play() {
+      if (playTimer) return;
+      btnPlay.textContent = '⏸ 一時停止';
+      let step = 1;
+      playTimer = setInterval(() => {
+        currentIndex += step;
+        if (currentIndex >= frames.length) {currentIndex = 0;}
+        updateLayer();
+      }, 500); // 0.5秒間隔
+    }
+
+    function stop() {
+      if (playTimer) {clearInterval(playTimer); playTimer = null; btnPlay.textContent = '▶︎ 再生';}
+    }
+
+    // イベント
+    modeSel.addEventListener('change', () => load(modeSel.value));
+    frameSlider.addEventListener('input', (e) => {currentIndex = Number(e.target.value); updateLayer();});
+    btnPrev.addEventListener('click', () => {stop(); currentIndex = Math.max(0, currentIndex - 1); updateLayer();});
+    btnNext.addEventListener('click', () => {stop(); currentIndex = Math.min(frames.length - 1, currentIndex + 1); updateLayer();});
+    btnPlay.addEventListener('click', () => {if (playTimer) stop(); else play();});
+
+    map.on('zoomend', () => {
+      updateLayer();
+    });
+
+    // 初期ロード
+    load(modeSel.value).catch(err => {alert(err.message); console.error(err);});
+
+  </script>
+
+  <!-- 注意事項:
+    * データ: 気象庁 防災気象情報 (政府標準利用規約等に準拠)。出典の明記をしてください。
+    * タイルURLの仕様は将来変更される可能性があります。
+    * 商用利用や高頻度アクセスの際は公式利用規約を必ず確認してください。
+  -->
+</body>
+
+</html>
