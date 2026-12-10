@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        /* =========================
+       アメダス気温
+    ========================= */
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: sans-serif;
+        }
+
+        #amedas {
+            padding: 4px;
+            overflow-x: auto;
+            overflow-y: auto;
+            box-sizing: border-box;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 全体の表示領域 */
+        .amedas-layout {
+            position: relative;
+            width: 100%;
+            min-width: 792px;
+            height: 530px;
+            overflow: visible;
+        }
+
+        .amedas-ranking {
+            position: absolute;
+            left: 400px;
+            top: 280px;
+            width: 490px;
+        }
+
+        .amedas-map-grid {
+            width: 680px;
+            max-width: none;
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            grid-template-rows: repeat(8, 64px);
+        }
+
+        .amedas-place {
+            border: 1px solid #222;
+            margin-right: -1px;
+            margin-bottom: -1px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 3px;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            background: #fff;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        /* 太枠 */
+        .amedas-place.thick-right {
+            border-right: 2px solid #222;
+        }
+
+        .amedas-place.thick-left {
+            border-left: 2px solid #222;
+        }
+
+        .amedas-place.thick-top {
+            border-top: 2px solid #222;
+        }
+
+        .amedas-place.thick-bottom {
+            border-bottom: 2px solid #222;
+        }
+
+        /* 枠線を消す */
+        .amedas-place.no-right {
+            border-right: none;
+        }
+
+        .amedas-place.no-left {
+            border-left: none;
+        }
+
+        .amedas-place.no-top {
+            border-top: none;
+        }
+
+        .amedas-place.no-bottom {
+            border-bottom: none;
+        }
+
+        /* ランキング */
+        .amedas-ranking {
+            position: absolute;
+            left: 410px;
+            top: 200px;
+            width: 490px;
+            transform: none;
+            max-width: none;
+            box-sizing: border-box;
+            border: 2px solid #222;
+            background: #fff;
+            z-index: 10;
+        }
+
+        /* ランキング見出し */
+        .amedas-ranking-header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            min-height: 50px;
+            padding: 8px;
+            color: #fff;
+            font-size: 20px;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        /* 気温の種類ごとの色 */
+        .amedas-ranking-header.theme-max {
+            background: #e87532;
+        }
+
+        .amedas-ranking-header.theme-min {
+            background: #3688c9;
+        }
+
+        .amedas-ranking-header.theme-current {
+            background: #e3bd36;
+            color: #333;
+        }
+
+        /* プルダウン */
+        .amedas-ranking-header select {
+            max-width: 180px;
+            padding: 5px 8px;
+            font-size: 17px;
+            font-weight: bold;
+            color: inherit;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+        }
+
+        .amedas-ranking-header select option {
+            color: #333;
+            background: #fff;
+        }
+
+        /* =========================
+   アメダス更新ボタン
+========================= */
+
+        .amedas-update-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        #amedasUpdateButton {
+            padding: 6px 10px;
+            border: 1px solid #aaa;
+            border-radius: 5px;
+            background: #f5f5f5;
+            color: #333;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        #amedasUpdateButton:hover {
+            background: #e5e5e5;
+        }
+
+        #amedasUpdateButton:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+
+        /* ランキング2列 */
+        .amedas-ranking-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .amedas-ranking-column {
+            min-width: 0;
+        }
+
+        .amedas-ranking-column+.amedas-ranking-column {
+            border-left: 2px solid #222;
+        }
+
+        .amedas-ranking-item {
+            display: grid;
+            grid-template-columns: 25px minmax(0, 1fr) 58px 43px;
+            align-items: center;
+            gap: 3px;
+            min-height: 52px;
+            padding: 3px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .amedas-rank {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .amedas-name {
+            font-size: 16px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        .amedas-temp {
+            font-size: 22px;
+            font-weight: bold;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .amedas-time {
+            font-size: 12px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        /* 画面幅900px以下 */
+        @media (max-width: 900px) {
+            .amedas-map {
+                transform: scale(0.85);
+                transform-origin: top left;
+            }
+
+            .amedas-ranking {
+                transform: scale(0.85);
+                transform-origin: top right;
+            }
+        }
+
+        /* 画面幅600px以下 */
+        @media (max-width: 600px) {
+            .amedas-map {
+                transform: scale(0.7);
+                transform-origin: top left;
+            }
+
+            .amedas-ranking {
+                transform: scale(0.7);
+                transform-origin: top right;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- =========================
+       アメダス気温
+  ========================= -->
+
+    <div id="amedas">
+
+        <div class="amedas-layout">
+
+            <!-- 観測地点配置 -->
+            <div class="amedas-map">
+
+                <div class="amedas-map-grid">
+
+                    <div class="amedas-place thick-right thick-left thick-top" style="grid-column:4; grid-row:1;">
+                        今治市<br>大三島
+                    </div>
+
+                    <div class="amedas-place thick-left" style="grid-column:4; grid-row:2;">
+                        今治市
+                    </div>
+
+                    <div class="amedas-place thick-top" style="grid-column:5; grid-row:2;">
+                        西条市
+                    </div>
+
+                    <div class="amedas-place thick-top thick-bottom" style="grid-column:6; grid-row:2;">
+                        新居浜市
+                    </div>
+
+                    <div class="amedas-place thick-top thick-right thick-bottom" style="grid-column:7; grid-row:2;">
+                        四国中央市
+                    </div>
+
+                    <div class="amedas-place thick-top thick-left" style="grid-column:3; grid-row:3;">
+                        松山空港
+                    </div>
+
+                    <div class="amedas-place" style="grid-column:4; grid-row:3;">
+                        松山市
+                    </div>
+
+                    <div class="amedas-place empty thick-right thick-bottom" style="grid-column:5; grid-row:3;"></div>
+
+                    <div class="amedas-place empty no-bottom" style="grid-column:3; grid-row:4;"></div>
+
+                    <div class="amedas-place empty no-top no-bottom" style="grid-column:3; grid-row:5;"></div>
+
+                    <div class="amedas-place empty no-top no-bottom thick-right" style="grid-column:3; grid-row:6;">
+                    </div>
+
+                    <div class="amedas-place empty no-left thick-right thick-bottom" style="grid-column:4; grid-row:5;">
+                    </div>
+
+                    <div class="amedas-place thick-top thick-left" style="grid-column:2; grid-row:4;">
+                        大洲市<br>長浜
+                    </div>
+
+                    <div class="amedas-place thick-right" style="grid-column:4; grid-row:4;">
+                        久万高原町
+                    </div>
+
+                    <div class="amedas-place thick-top thick-left thick-bottom" style="grid-column:1; grid-row:5;">
+                        伊方町
+                    </div>
+
+                    <div class="amedas-place" style="grid-column:2; grid-row:5;">
+                        大洲市
+                    </div>
+
+                    <div class="amedas-place thick-left" style="grid-column:2; grid-row:6;">
+                        西予市
+                    </div>
+
+                    <div class="amedas-place thick-left" style="grid-column:2; grid-row:7;">
+                        宇和島市
+                    </div>
+
+                    <div class="amedas-place thick-right thick-bottom" style="grid-column:3; grid-row:7;">
+                        鬼北町
+                    </div>
+
+                    <div class="amedas-place thick-right thick-left thick-bottom" style="grid-column:2; grid-row:8;">
+                        愛南町
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ランキング -->
+            <div class="amedas-ranking">
+
+                <div class="amedas-ranking-header">
+                    <select id="amedasRankType" onchange="renderAmedasRanking()">
+                        <option value="max">最高気温</option>
+                        <option value="min">最低気温</option>
+                        <option value="current">現在気温</option>
+                    </select>
+
+                    <div class="amedas-update-area">
+                        <span id="amedasObservationTime">データ取得待ち</span>
+                        <button id="amedasUpdateButton" type="button">
+                            更新
+                        </button>
+                    </div>
+                </div>
+
+                <div id="amedasRankingList" class="amedas-ranking-list">
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+
+        // =========================
+        // アメダスランキング
+        // =========================
+
+        // 更新処理の重複防止
+        let amedasLoading = false;
+
+        // 自動更新タイマー
+        let amedasAutoUpdateTimer = null;
+
+        // GAS WebアプリのURL
+        const AMEDAS_API_URL = "https://script.google.com/macros/s/AKfycbyJKGHI-h_GzUAPb-T-6JSGFtiMUfjboTtWGW6ZqeTa0C5XFX7swJsXhBCBgRuXBcel/exec";
+
+        // GASから受け取ったデータを格納
+        let AMEDAS_DATA = {
+            max: [],
+            min: [],
+            current: []
+        };
+
+
+        // =========================
+        // GASからデータ取得
+        // =========================
+
+        // =========================
+        // GASからデータ取得（JSONP）
+        // =========================
+
+        function loadAmedasData() {
+
+            // 取得中なら重複実行しない
+            if (amedasLoading) return;
+
+            amedasLoading = true;
+
+            const container = document.getElementById("amedasRankingList");
+            const button = document.getElementById("amedasUpdateButton");
+
+            if (button) {
+                button.disabled = true;
+                button.textContent = "更新中...";
+            }
+
+            container.innerHTML = `
+        <div style="grid-column:1 / -1; padding:30px; text-align:center;">
+            アメダスデータを取得しています...
+        </div>
+    `;
+
+            const callbackName = "amedasDashboardCallback";
+            const script = document.createElement("script");
+
+            window[callbackName] = function (data) {
+
+                delete window[callbackName];
+                script.remove();
+
+                amedasLoading = false;
+
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = "手動更新";
+                }
+
+                if (!data || data.success === false) {
+                    showAmedasError("データを取得できませんでした。");
+                    return;
+                }
+
+                AMEDAS_DATA = data;
+
+                document.getElementById("amedasObservationTime").textContent =
+                    (data.obsTime || "--:--") + " 時点";
+
+                renderAmedasRanking();
+
+            };
+
+            script.onerror = function () {
+
+                delete window[callbackName];
+                script.remove();
+
+                amedasLoading = false;
+
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = "手動更新";
+                }
+
+                showAmedasError("データ取得に失敗しました。");
+
+            };
+
+            script.src =
+                AMEDAS_API_URL +
+                "?type=amedasRanking" +
+                "&callback=" + callbackName +
+                "&_=" + Date.now();
+
+            document.body.appendChild(script);
+
+        }
+
+        // =========================
+        // エラー表示
+        // =========================
+
+        function showAmedasError(message) {
+
+            const container = document.getElementById("amedasRankingList");
+
+            container.innerHTML = `
+        <div style="grid-column:1 / -1; padding:30px; text-align:center; color:#c00;">
+            ${message}
+        </div>
+    `;
+
+        }
+
+
+        // =========================
+        // ランキング表示
+        // =========================
+
+        function renderAmedasRanking() {
+
+            const type = document.getElementById("amedasRankType").value;
+            const data = AMEDAS_DATA[type] || [];
+
+            const container = document.getElementById("amedasRankingList");
+
+            // ランキング見出しの色を切り替える
+            const header = document.querySelector(".amedas-ranking-header");
+
+            header.classList.remove(
+                "theme-max",
+                "theme-min",
+                "theme-current"
+            );
+
+            header.classList.add("theme-" + type);
+
+            container.replaceChildren();
+
+            if (data.length === 0) {
+
+                container.innerHTML = `
+            <div style="grid-column:1 / -1; padding:30px; text-align:center;">
+                表示できるデータがありません。
+            </div>
+        `;
+
+                return;
+            }
+
+            // 1～8位、9～15位に分割
+            const groups = [
+                data.slice(0, 8),
+                data.slice(8, 15)
+            ];
+
+            groups.forEach((group, groupIndex) => {
+
+                const column = document.createElement("div");
+                column.className = "amedas-ranking-column";
+
+                group.forEach((item, index) => {
+
+                    const rank = groupIndex === 0
+                        ? index + 1
+                        : index + 9;
+
+                    const row = document.createElement("div");
+                    row.className = "amedas-ranking-item";
+
+                    const rankElement = document.createElement("span");
+                    rankElement.className = "amedas-rank";
+                    rankElement.textContent = rank;
+
+                    const nameElement = document.createElement("span");
+                    nameElement.className = "amedas-name";
+                    nameElement.textContent = item.name;
+
+                    const tempElement = document.createElement("span");
+                    tempElement.className = "amedas-temp";
+                    tempElement.textContent =
+                        item.temp != null ? item.temp.toFixed(1) : "—";
+
+                    const timeElement = document.createElement("span");
+                    timeElement.className = "amedas-time";
+                    timeElement.textContent = item.time || "";
+
+                    row.append(
+                        rankElement,
+                        nameElement,
+                        tempElement,
+                        timeElement
+                    );
+
+                    column.appendChild(row);
+
+                });
+
+                container.appendChild(column);
+
+            });
+
+        }
+
+
+        // =========================
+        // 自動更新スケジュール
+        // =========================
+
+        function scheduleNextAmedasUpdate() {
+
+            // 前のタイマーを解除
+            if (amedasAutoUpdateTimer) {
+                clearTimeout(amedasAutoUpdateTimer);
+            }
+
+            const now = new Date();
+            const next = new Date(now);
+
+            // 次の「1の位が7分」の時刻を計算
+            next.setSeconds(0, 0);
+
+            next.setMinutes(
+                Math.floor(now.getMinutes() / 10) * 10 + 7
+            );
+
+            // すでに過ぎていたら10分後
+            if (next <= now) {
+                next.setMinutes(next.getMinutes() + 10);
+            }
+
+            const delay = next.getTime() - now.getTime();
+
+            amedasAutoUpdateTimer = setTimeout(function () {
+
+                // 自動更新
+                loadAmedasData();
+
+                // 次の更新時刻を予約
+                scheduleNextAmedasUpdate();
+
+            }, delay);
+
+        }
+
+
+        // =========================
+        // 初回表示・手動更新
+        // =========================
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            // 初回データ取得
+            loadAmedasData();
+
+            // 手動更新ボタン
+            document.getElementById("amedasUpdateButton")
+                .addEventListener("click", function () {
+
+                    loadAmedasData();
+
+                });
+
+            // 自動更新開始
+            scheduleNextAmedasUpdate();
+
+
+        });
+
+    </script>
+
+</body>
+
+</html>
