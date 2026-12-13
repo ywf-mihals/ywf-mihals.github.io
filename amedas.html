@@ -305,6 +305,49 @@
                 box-sizing: border-box;
             }
 
+            /* =========================
+   スマホ：ランキング文字サイズ調整
+========================= */
+
+            @media (max-width: 600px) {
+
+                /* ランキング全体 */
+                .amedas-ranking-item {
+                    min-width: 0;
+                    gap: 3px;
+                }
+
+                /* 順位 */
+                .amedas-rank {
+                    font-size: 11px;
+                    flex-shrink: 0;
+                }
+
+                /* 地点名：2行まで表示 */
+                .amedas-name {
+                    font-size: 12px;
+                    line-height: 1.25;
+                    white-space: normal;
+                    overflow-wrap: anywhere;
+                    min-width: 0;
+                }
+
+                /* 気温 */
+                .amedas-temp {
+                    font-size: 13px;
+                    white-space: nowrap;
+                    flex-shrink: 0;
+                }
+
+                /* 時刻 */
+                .amedas-time {
+                    font-size: 10px;
+                    white-space: nowrap;
+                    flex-shrink: 0;
+                }
+
+            }
+
         }
     </style>
 </head>
