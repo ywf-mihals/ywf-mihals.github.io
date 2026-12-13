@@ -243,30 +243,68 @@
             white-space: nowrap;
         }
 
-        /* 画面幅900px以下 */
+        /* =========================
+   スマホ表示用レイアウト
+========================= */
+
         @media (max-width: 900px) {
-            .amedas-map {
-                transform: scale(0.85);
-                transform-origin: top left;
+
+            /* 地図とランキングを縦並びにする */
+            .amedas-layout {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 100% !important;
+                min-width: 0 !important;
+                height: auto !important;
+                gap: 15px;
+                position: relative;
             }
 
+            /* ランキングを上に配置 */
             .amedas-ranking {
-                transform: scale(0.85);
-                transform-origin: top right;
+                position: relative !important;
+                order: 1;
+                top: auto !important;
+                right: auto !important;
+                bottom: auto !important;
+                left: auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                box-sizing: border-box;
             }
-        }
 
-        /* 画面幅600px以下 */
-        @media (max-width: 600px) {
+            /* 地図を下に配置 */
             .amedas-map {
-                transform: scale(0.7);
-                transform-origin: top left;
+                position: relative !important;
+                order: 2;
+                top: auto !important;
+                right: auto !important;
+                bottom: auto !important;
+                left: auto !important;
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+                margin: 0 auto;
+                box-sizing: border-box;
             }
 
-            .amedas-ranking {
-                transform: scale(0.7);
-                transform-origin: top right;
+            /* 地図の横幅を画面に合わせる */
+            .amedas-map-grid {
+                width: 100% !important;
+                max-width: 595px;
+                margin: 0 auto;
+                grid-template-columns: repeat(7, minmax(0, 1fr));
+                box-sizing: border-box;
             }
+
+            /* ランキングも横にはみ出さないようにする */
+            #amedasRankingList {
+                width: 100%;
+                min-width: 0;
+                box-sizing: border-box;
+            }
+
         }
     </style>
 </head>
@@ -451,7 +489,7 @@
 
                 if (button) {
                     button.disabled = false;
-                    button.textContent = "手動更新";
+                    button.textContent = "更新";
                 }
 
                 if (!data || data.success === false) {
@@ -460,6 +498,9 @@
                 }
 
                 AMEDAS_DATA = data;
+
+                // 地図の気温別カラーを更新
+                applyAmedasMapColors(data);
 
                 document.getElementById("amedasObservationTime").textContent =
                     (data.obsTime || "--:--") + " 時点";
@@ -477,7 +518,7 @@
 
                 if (button) {
                     button.disabled = false;
-                    button.textContent = "手動更新";
+                    button.textContent = "更新";
                 }
 
                 showAmedasError("データ取得に失敗しました。");
@@ -512,6 +553,93 @@
 
 
         // =========================
+        // アメダス地図の気温別カラー設定
+        // =========================
+
+        function applyAmedasMapColors(data, type) {
+
+            const mapPlaces = document.querySelectorAll(".amedas-place");
+
+            // 選択中の気温データを取得
+            const stations = (data[type] || []).slice()
+                .sort((a, b) => b.name.length - a.name.length);
+
+            // 気温に応じた背景色・文字色
+            function getTemperatureColor(temp) {
+
+                if (temp >= 35) return {
+                    bg: "#B40068", text: "#FFFFFF"
+                };
+
+                if (temp >= 30) return {
+                    bg: "#FF2800", text: "#FFFFFF"
+                };
+
+                if (temp >= 25) return {
+                    bg: "#FF9900", text: "#000000"
+                };
+
+                if (temp >= 20) return {
+                    bg: "#FAF500", text: "#000000"
+                };
+
+                if (temp >= 15) return {
+                    bg: "#FFFF96", text: "#000000"
+                };
+
+                if (temp >= 10) return {
+                    bg: "#FFFFF0", text: "#000000"
+                };
+
+                if (temp >= 5) return {
+                    bg: "#B9EBFF", text: "#000000"
+                };
+
+                if (temp >= 0) return {
+                    bg: "#0096FF", text: "#000000"
+                };
+
+                if (temp >= -5) return {
+                    bg: "#0041FF", text: "#FFFFFF"
+                };
+
+                return {
+                    bg: "#002080", text: "#FFFFFF"
+                };
+            }
+
+            // 各地点の色を更新
+            mapPlaces.forEach(place => {
+
+                if (place.classList.contains("empty")) return;
+
+                const placeName = place.textContent.replace(/\s/g, "");
+
+                const station = stations.find(item =>
+                    placeName.startsWith(item.name.replace(/\s/g, ""))
+                );
+
+                // データがない場合は色をリセット
+                if (!station || station.temp == null) {
+                    place.style.backgroundColor = "";
+                    place.style.color = "";
+                    return;
+                }
+
+                const temp = Number(station.temp);
+
+                if (!Number.isFinite(temp)) return;
+
+                const colors = getTemperatureColor(temp);
+
+                place.style.backgroundColor = colors.bg;
+                place.style.color = colors.text;
+
+            });
+
+        }
+
+        // =========================
         // ランキング表示
         // =========================
 
@@ -519,6 +647,9 @@
 
             const type = document.getElementById("amedasRankType").value;
             const data = AMEDAS_DATA[type] || [];
+
+            // 地図の色も選択中の気温に合わせて更新
+            applyAmedasMapColors(AMEDAS_DATA, type);
 
             const container = document.getElementById("amedasRankingList");
 
@@ -581,7 +712,10 @@
 
                     const timeElement = document.createElement("span");
                     timeElement.className = "amedas-time";
-                    timeElement.textContent = item.time || "";
+
+                    // 現在気温の場合は時刻を表示しない
+                    timeElement.textContent =
+                        type === "current" ? "" : (item.time || "");
 
                     row.append(
                         rankElement,
