@@ -115,33 +115,49 @@
     }
 
     /* レーダー */
+    /* レーダー */
     #radar {
       padding: 0;
       overflow: hidden;
     }
 
+    /* レーダータブが選択されているときだけFlexにする */
+    #radar.active {
+      display: flex;
+      flex-direction: column;
+    }
+
     .radar-frame {
       width: 100%;
-      height: 100%;
+      height: auto;
+      flex: 1 1 auto;
       min-height: 700px;
       border: none;
       display: block;
     }
 
     .radar-link-area {
-      padding: 15px 15px;
+      position: relative;
+      flex: 0 0 auto;
+      min-height: 44px;
+      padding: 8px 15px;
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 15px;
       background: #f3f5f7;
       border-bottom: 1px solid #ddd;
+      line-height: 1.5;
+      overflow: visible;
     }
 
     .radar-link-area a {
+      display: inline-block;
       color: #1976a8;
       text-decoration: none;
       font-weight: bold;
       font-size: 15px;
+      line-height: 1.5;
     }
 
     /* 仮の表示 */
