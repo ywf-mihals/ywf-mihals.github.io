@@ -310,21 +310,21 @@
    スマホ表示：ランキング2段表示
 ========================= */
 
+
 @media (max-width: 600px) {
 
-    /* ランキング項目を2段構成にする */
     .amedas-ranking-item {
         display: grid;
-        grid-template-columns: 25px minmax(0, 1fr) 50px;
+        grid-template-columns: 22px minmax(0, 1fr) 52px;
         grid-template-rows: auto auto;
         column-gap: 2px;
         row-gap: 0;
-        min-height: 52px;
-        padding: 5px 3px;
+        min-height: 56px;
+        padding: 5px 2px;
         box-sizing: border-box;
     }
 
-    /* 順位：左側2段分 */
+    /* 順位 */
     .amedas-rank {
         grid-column: 1;
         grid-row: 1 / 3;
@@ -332,19 +332,20 @@
         font-size: 16px;
     }
 
-    /* 地点名：左側2段分 */
+    /* 地点名 */
     .amedas-name {
         grid-column: 2;
-        grid-row: 1 / 3;
+        grid-row: 1;
         align-self: center;
         font-size: 16px;
         line-height: 1.2;
+        text-align: center;
         white-space: normal;
         overflow-wrap: anywhere;
         min-width: 0;
     }
 
-    /* 気温：上段右側 */
+    /* 気温 */
     .amedas-temp {
         grid-column: 3;
         grid-row: 1;
@@ -354,7 +355,7 @@
         white-space: nowrap;
     }
 
-    /* 時刻：下段、気温の下 */
+    /* 時刻 */
     .amedas-time {
         grid-column: 3;
         grid-row: 2;
@@ -365,6 +366,7 @@
         white-space: nowrap;
     }
 }
+
 
 
         }
