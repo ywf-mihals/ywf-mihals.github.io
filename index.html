@@ -752,14 +752,14 @@
               <li><a href="https://www.sabo.pref.ehime.jp/pc/MapForm.aspx?p=risk" target="_blank">えひめ土砂災害危険度情報⛰️</a>
               </li>
               <li><a href="https://www.jma.go.jp/bosai/flood/#area_type=offices&area_code=380000"
-                  target="_blank">指定河川洪水予報🚨</a> </li>
+                  target="_blank">指定河川洪水予報🏞️</a> </li>
               <li><a href="https://www.jma.go.jp/bosai/floodindex/#area_type=offices&area_code=380000&filter_type=1"
-                  target="_blank">流域雨量指数🚨</a> </li>
+                  target="_blank">流域雨量指数🏞️</a> </li>
               <li><a
                   href="https://www.river.go.jp/kawabou/pc/tmlist?zm=12&clat=33.81153017587129&clon=132.76050567626956&fld=0&mapType=0&viewGrpStg=0&viewRd=0&viewRW=1&viewRl=1&viewRn=1&viewPoint=1&ext=0"
-                  target="_blank">川の防災情報🚨</a> </li>
+                  target="_blank">川の防災情報🏞️</a> </li>
               <li><a href="http://kasensabo.pref.ehime.jp/dosha/servlet/Gamen2Servlet?url_04_02"
-                  target="_blank">基準超過水位観測所（愛媛県河川砂防情報システム）🚨</a> </li>
+                  target="_blank">基準超過水位観測所（愛媛県河川砂防情報システム）🏞️</a> </li>
 
             </div>
           </section>
@@ -817,6 +817,7 @@
               <li><a
                   href="https://www.jma.go.jp/bosai/suikei/#lat:33.733477/lon:133.934326/zoom:7/colordepth:normal/elements:wthr"
                   target="_blank">推計気象分布</a></li>
+              <li><a href="https://www.jma.go.jp/bosai/map.html#9/33.52/132.822/&elem=temp&contents=amedas&interval=60" target="_blank">アメダス気温</a></li>
               <li><a
                   href="https://www.jma.go.jp/bosai/kaikotan/#elements:slmcs&rasrf/zoom:8/lat:33.642063/lon:133.560791/colordepth:normal"
                   target="_blank">解析雨量・降水短時間予報</a></li>
@@ -890,10 +891,12 @@
           <section class="forecast-material-category">
             <h2 class="forecast-material-title">その他</h2>
             <ul class="forecast-material-items">
+              <li><a href="https://wxbiz.weathernews.jp/map/report" target="_blank">ウェザーニューズpro</a></li>
               <li><a href="https://tempinho.net/meteo/meteo.html" target="_blank">森さん作サイト</a></li>
               <li><a href="https://www.data.jma.go.jp/airinfo/index.html" target="_blank">航空気象情報</a></li>
               <li><a href="https://wxeq.svdprev.info/" target="_blank">Jamdp</a></li>
               <li><a href="https://maniac-weather.com/observations" target="_blank">松浦さん作サイト</a></li>
+              <li><a href="https://www.jma.go.jp/jma/kishou/know/kijun/ehime/0_ehime.pdf" target="_blank">愛媛県注意報基準一覧</a></li>
 
 
               <!-- リンクを追加 -->
@@ -1293,13 +1296,17 @@
         .replace(/212/g, '<span class="weather-icon" style="background: #a9a9a9;">☁️<span class="weather-arrow">→/</span>☂️</span><span class="weather-code">(212)</span>')
         .replace(/213/g, '<span class="weather-icon" style="background: #99ccff;">☁️<span class="weather-arrow">→/</span>☂️</span><span class="weather-code">(213)</span>')
         .replace(/214/g, '<span class="weather-icon" style="background: #a9a9a9;">☁️<span class="weather-arrow">→</span>☂️</span><span class="weather-code">(214)</span>')
-        .replace(/217/g, '<span class="weather-icon" style="background: #a9a9a9;">☁️<span class="weather-arrow">→</span>⛄️</span><span class="weather-code">(217)</span>')
+        .replace(/217/g, '<span class="weather-icon" style="background: #e0ffff;">☁️<span class="weather-arrow">→</span>⛄️</span><span class="weather-code">(217)</span>')
         .replace(/260/g, '<span class="weather-icon" style="background: #99ccff;">☁️<span class="weather-arrow">/</span>⛄️</span><span class="weather-code">(260)</span>')
         .replace(/270/g, '<span class="weather-icon" style="background: #e0ffff;">☁️<span class="weather-arrow">/</span>⛄️</span><span class="weather-code">(270)</span>')
+        .replace(/281/g, '<span class="weather-icon" style="background: #99ccff;">☁️<span class="weather-arrow">→</span>⛄️</span><span class="weather-code">(281)</span>')
         .replace(/300/g, '<span class="weather-icon" style="background: #99ccff;">☂️</span><span class="weather-code">(300)</span>')
         .replace(/302/g, '<span class="weather-icon" style="background: #99ccff;">☂️<span class="weather-arrow">/</span>☁️</span><span class="weather-code">(302)</span>')
         .replace(/311/g, '<span class="weather-icon" style="background: #99ccff;">☂️<span class="weather-arrow">/</span>☀️</span><span class="weather-code">(311)</span>')
-        .replace(/313/g, '<span class="weather-icon" style="background: #99ccff;">☂️<span class="weather-arrow">→</span>☁️</span><span class="weather-code">(313)</span>');
+        .replace(/313/g, '<span class="weather-icon" style="background: #99ccff;">☂️<span class="weather-arrow">→</span>☁️</span><span class="weather-code">(313)</span>')
+        .replace(/371/g, '<span class="weather-icon" style="background: #99ccff;">⛄️<span class="weather-arrow">→</span>☁️</span><span class="weather-code">(371)</span>')
+        .replace(/413/g, '<span class="weather-icon" style="background: #e0ffff;">⛄️<span class="weather-arrow">→</span>☁️</span><span class="weather-code">(413)</span>')
+        ;
     }
 
 
