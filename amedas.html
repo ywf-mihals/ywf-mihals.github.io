@@ -193,6 +193,42 @@
             cursor: wait;
         }
 
+        /* =========================
+   リンクボタン
+========================= */
+
+        #amedasLinkButton {
+            padding: 6px 12px;
+            border: 1px solid #000000;
+            border-radius: 5px;
+            background: #8b929c;
+            color: #fff;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        #amedasLinkButton:hover {
+            background: #6e6e6e;
+            border-color: #000000;
+        }
+
+        #amedasLinkButton2 {
+            padding: 6px 12px;
+            border: 1px solid #000000;
+            border-radius: 5px;
+            background: #8b929c;
+            color: #fff;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        #amedasLinkButton2:hover {
+            background: #6e6e6e;
+            border-color: #000000;
+        }
+
 
         /* ランキング2列 */
         .amedas-ranking-list {
@@ -475,6 +511,12 @@
                         <span id="amedasObservationTime">データ取得待ち</span>
                         <button id="amedasUpdateButton" type="button">
                             更新
+                        </button>
+                        <button id="amedasLinkButton" type="button">
+                            過去
+                        </button>
+                        <button id="amedasLinkButton2" type="button">
+                            最新
                         </button>
                     </div>
                 </div>
@@ -858,8 +900,20 @@
             // 自動更新開始
             scheduleNextAmedasUpdate();
 
-
         });
+
+        // =========================
+        // 過去データリンクボタン
+        // =========================
+        document.getElementById("amedasLinkButton")
+            .addEventListener("click", function () {
+                window.open("find_amedas.html", "_blank");
+            });
+
+        document.getElementById("amedasLinkButton2")
+            .addEventListener("click", function () {
+                window.open("https://www.data.jma.go.jp/stats/data/mdrr/tem_rct/index_mxtem.html", "_blank");
+            });
 
     </script>
 
